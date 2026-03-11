@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Chicken</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #f0f0f0;
+        }
+        canvas {
+            display: block;
+            background: #87CEEB;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <audio id="bg-music" loop>
+        <source src="YOUR_AUDIO_LINK_HERE" type="audio/mpeg">
+    </audio>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const chicken = {
+            x: 50,
+            y: canvas.height / 2,
+            width: 40,
+            height: 40,
+            gravity: 0.6,
+            lift: -12,
+            velocity: 0
+        };
+        const walls = [];
+        let frame = 0;
+        let score = 0;
+        let gameOver = false;
+
+        function drawChicken() {
+            ctx.fillStyle = 'orange';
+            ctx.fillRect(chicken.x, chicken.y, chicken.width, chicken.height);
+        }
+
+        function drawWalls() {
+            ctx.fillStyle = 'green';
+            walls.forEach(wall => {
+                ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+            });
+        }
+
+        function update() {
+            chicken.velocity += chicken.gravity;
+            chicken.y += chicken.velocity;
+
+            if (chicken.y + chicken.height > canvas.height) {
+                chicken.y = canvas.height - chicken.height;
+                gameOver = true;
+            }
+            if (chicken.y < 0) chicken.y = 0;
+
+            if (frame % 90 === 0) {
+                let wallGap = 150;
+                let wallHeight = Math.floor(Math.random() * (canvas.height - wallGap));
+                walls.push({
+                    x: canvas.width,
+                    y: 0,
+                    width: 50,
+                    height: wallHeight
+                });
+                walls.push({
+                    x: canvas.width,
+                    y: wallHeight + wallGap,
+                    width: 50,
+                    height: canvas.height - wallHeight
+                });
+            }
+
+            walls.forEach(wall => wall.x -= 2);
+
+            walls.forEach(wall => {
+                if (chicken.x < wall.x + wall.width &&
+                    chicken.x + chicken.width > wall.x &&
+                    chicken.y < wall.y + wall.height &&
+                    chicken.y + chicken.height > wall.y) {
+                    gameOver = true;
+                }
+            });
+
+            if (gameOver) {
+                alert('Game Over! Score: ' + score);
+                document.location.reload();
+            }
+
+            walls.forEach(wall => {
+                if (wall.x + wall.width < chicken.x && !wall.passed) {
+                    wall.passed = true;
+                    score++;
+                }
+            });
+
+            frame++;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawChicken();
+            drawWalls();
+            ctx.fillStyle = 'black';
+            ctx.font = '20px Arial';
+            ctx.fillText('Score: ' + score, 10, 30);
+        }
+
+        function loop() {
+            if (!gameOver) {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+        }
+
+        document.addEventListener('keydown', () => {
+            chicken.velocity = chicken.lift;
+        });
+
+        window.onload = () => {
+            document.getElementById('bg-music').play();
+            loop();
+        };
+    </script>
+</body>
+</html>
